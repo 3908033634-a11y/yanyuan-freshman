@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>燕园新手村 · 大一试炼</title>
+<style>
+  :root{
+    --bg:#0b0f1c;
+    --panel:#131a2e;
+    --panel2:#1a2338;
+    --line:#26304a;
+    --green:#2fe6a8;
+    --blue:#4da3ff;
+    --amber:#ffc26b;
+    --red:#ff6b7a;
+    --text:#e8eefc;
+    --dim:#8a94b0;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    display:flex;justify-content:center;
+    background-image:radial-gradient(1200px 600px at 20% -10%, rgba(77,163,255,.08), transparent 60%),
+                     radial-gradient(900px 500px at 90% 110%, rgba(47,230,168,.06), transparent 60%);
+  }
+  #app{width:100%;max-width:460px;min-height:100dvh;display:flex;flex-direction:column;padding:18px 16px 24px;}
+
+  /* ---- 顶部状态条 ---- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .game-logo{font-size:14px;font-weight:800;letter-spacing:1px;color:var(--green);}
+  .game-logo b{color:var(--text);}
+  .badges{display:flex;gap:8px;align-items:center;}
+  .phase-badge,.step-badge{
+    font-size:11px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;
+    color:var(--dim);background:var(--panel);white-space:nowrap;
+  }
+  .step-badge{color:var(--blue);border-color:rgba(77,163,255,.4);}
+  .phase-badge.on{color:var(--green);border-color:rgba(47,230,168,.4);}
+
+  /* ---- 属性面板 ---- */
+  .stats{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px;}
+  .stat-row{display:flex;align-items:center;gap:10px;margin:6px 0;}
+  .stat-name{width:54px;font-size:12px;color:var(--dim);flex-shrink:0;}
+  .stat-bar{flex:1;height:10px;background:#0e1424;border-radius:6px;overflow:hidden;}
+  .stat-fill{height:100%;border-radius:6px;transition:width .45s ease;background:var(--blue);}
+  .stat-row:nth-child(2) .stat-fill{background:var(--green);}
+  .stat-row:nth-child(3) .stat-fill{background:var(--amber);}
+  .stat-row:nth-child(4) .stat-fill{background:var(--red);}
+  .stat-val{width:30px;text-align:right;font-size:12px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
+
+  /* ---- 卡片：故事 / 提示 ---- */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px;margin-bottom:16px;}
+  .story{font-size:16px;line-height:1.85;white-space:pre-line;min-height:120px;}
+  .tip-card{
+    background:linear-gradient(180deg,rgba(47,230,168,.08),rgba(47,230,168,.02));
+    border:1px solid rgba(47,230,168,.35);border-radius:14px;padding:16px 18px;margin-bottom:16px;display:none;
+  }
+  .tip-card.show{display:block;animation:fadein .3s ease;}
+  .tip-title{font-size:12px;font-weight:800;color:var(--green);letter-spacing:2px;margin-bottom:8px;}
+  .tip-text{font-size:14.5px;line-height:1.8;color:var(--text);white-space:pre-line;}
+  .deltas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .delta{font-size:12px;padding:3px 10px;border-radius:99px;font-weight:700;}
+  .delta.up{color:var(--green);background:rgba(47,230,168,.12);}
+  .delta.down{color:var(--red);background:rgba(255,107,122,.12);}
+
+  /* ---- 选择按钮 ---- */
+  .choices{display:flex;flex-direction:column;gap:10px;margin-top:auto;}
+  .choice{
+    display:flex;align-items:center;gap:12px;width:100%;
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+    padding:14px 16px;color:var(--text);font-size:15px;line-height:1.5;text-align:left;
+    cursor:pointer;transition:border-color .15s, transform .1s;
+  }
+  .choice:active{transform:scale(.985);}
+  .choice:hover{border-color:var(--blue);}
+  .cb{
+    flex-shrink:0;width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    background:rgba(77,163,255,.15);color:var(--blue);font-size:13px;font-weight:800;
+  }
+  .ct{flex:1;}
+  .btn{
+    width:100%;padding:16px;border-radius:12px;border:none;font-size:16px;font-weight:800;
+    background:var(--green);color:#06121a;cursor:pointer;letter-spacing:2px;
+  }
+  .btn:active{transform:scale(.985);}
+  .btn.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:600;}
+
+  /* ---- 标题屏 / 结局屏 ---- */
+  .title-screen,.end-screen{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:10px 0;}
+  .big-emoji{font-size:56px;margin-bottom:14px;}
+  .title-main{font-size:34px;font-weight:900;letter-spacing:3px;color:var(--green);line-height:1.25;}
+  .title-main b{color:var(--text);}
+  .title-sub{margin-top:10px;font-size:14px;color:var(--dim);letter-spacing:2px;}
+  .title-tags{margin-top:26px;font-size:12.5px;color:var(--dim);line-height:2;}
+  .title-tags b{color:var(--blue);}
+  .unlock-count{margin-top:18px;font-size:13px;color:var(--amber);}
+  .version-note{margin-top:32px;font-size:11px;color:#5b6480;}
+  .title-actions{display:flex;flex-direction:column;gap:12px;margin-top:34px;}
+  .end-title{font-size:24px;font-weight:900;letter-spacing:2px;}
+  .end-badge{display:inline-block;margin-top:10px;font-size:11px;letter-spacing:2px;padding:4px 12px;border-radius:99px;color:var(--amber);background:rgba(255,194,107,.12);border:1px solid rgba(255,194,107,.4);}
+  .end-desc{margin-top:18px;font-size:15px;line-height:1.9;color:var(--text);text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;}
+  .end-quote{margin-top:16px;font-size:15px;line-height:1.9;text-align:left;background:linear-gradient(180deg,rgba(47,230,168,.08),rgba(47,230,168,.02));border:1px solid rgba(47,230,168,.35);border-radius:14px;padding:16px 18px;}
+  .end-quote .q{font-size:12px;letter-spacing:2px;color:var(--green);font-weight:800;margin-bottom:6px;}
+  .end-path{margin-top:16px;text-align:left;font-size:12.5px;color:var(--dim);line-height:2;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;}
+  .end-actions{display:flex;flex-direction:column;gap:10px;margin-top:26px;}
+  .hide{display:none!important;}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .card.show-anim{animation:fadein .3s ease;}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 标题屏 -->
+  <div id="titleScreen" class="title-screen">
+    <div class="big-emoji">🎮</div>
+    <div class="title-main">燕园<b>新手村</b></div>
+    <div class="title-sub">大 一 试 炼 · 选 择 即 人 生</div>
+    <div class="title-tags">
+      模拟你未来的一年<br>13 个抉择 · 7 个结局<br>每一次选择都在<span style="color:var(--green)">改写结局</span>
+    </div>
+    <div class="unlock-count">🏆 已解锁结局 <b id="unlockTxt">0</b> / 7</div>
+    <div class="title-actions">
+      <button class="btn" id="btnStart">▶ 开始游戏</button>
+      <button class="btn ghost" id="btnResetEndings">重置结局记录</button>
+    </div>
+    <div class="version-note">制作者：你的名字 · 可修改 · 仅供新生分享</div>
+  </div>
+
+  <!-- 游戏屏 -->
+  <div id="gameScreen" class="hide">
+    <div class="topbar">
+      <div class="game-logo">◢ 燕园<b>新手村</b></div>
+      <div class="badges">
+        <div class="step-badge" id="stepBadge"></div>
+        <div class="phase-badge" id="phaseBadge">加载界面</div>
+      </div>
+    </div>
+    <div class="stats" id="statsPanel"></div>
+    <div class="card show-anim"><div class="story" id="story"></div></div>
+    <div class="tip-card" id="tipCard">
+      <div class="tip-title">💡 攻略提示 · 信息差</div>
+      <div class="tip-text" id="tipText"></div>
+      <div class="deltas" id="tipDeltas"></div>
+      <button class="btn" id="btnNext" style="margin-top:14px;">继续 ▸</button>
+    </div>
+    <div class="choices" id="choiceList"></div>
+  </div>
+
+  <!-- 结局屏 -->
+  <div id="endScreen" class="end-screen hide">
+    <div class="big-emoji" id="endEmoji">🎉</div>
+    <div class="end-title" id="endTitle"></div>
+    <div id="endBadgeWrap"></div>
+    <div class="end-desc" id="endDesc"></div>
+    <div class="end-quote"><div class="q">送给学弟学妹的一句话</div><div id="endQuote"></div></div>
+    <div class="end-path" id="endPath"></div>
+    <div class="unlock-count" id="endUnlock"></div>
+    <div class="end-actions">
+      <button class="btn" id="btnReplay">↻ 再玩一局</button>
+      <button class="btn ghost" id="btnHome">回到标题</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+ * 《燕园新手村 · 大一试炼》
+ * —— 内容全部集中在下面两个对象里，改文字改这里就行：
+ *   NODES  ：每个抉择点的剧情、选项、攻略提示
+ *   ENDINGS：七个结局
+ * 每回合结算四项属性：学习 / 社交 / 科研 / 心态
+ * 抉择点顺序：选课→第一夜→上课考勤→百团→学工→期中→宿舍→
+ *             寒假实践→科研→(组氛围)→竞赛→期末心态→隐藏彩蛋
+ * ============================================================ */
+
+const NODES = {
+  start: {
+    phase: "加载界面",
+    text: `叮——录取通知书加载成功。\n\n欢迎来到《燕园新手村：大一试炼》。\n这是一局关于你未来一年的模拟游戏。\n你的每一个选择，都会改写你的结局。\n\n准备好了吗？`,
+    choices: [
+      { label: "进入燕园，开始大一", effects: {}, tip: "这局游戏没有标准答案，只有真实的选择。", next: "n1" }
+    ]
+  },
+
+  n1: {
+    phase: "秋季学期 · 选课",
+    text: `开学第一场硬仗：选课。\n教务系统在开选那一刻崩溃了，你盯着屏幕上的课表残影。\n这一年的主线，从一张课表开始。\n\n你选了哪种搭配？`,
+    choices: [
+      { label: "冲！硬核专业课，绩点刺客也要上", effects: {学习:15}, tip: "绩点刺客课：分数低、任务重，但真能学到东西。选之前先翻课评——燕园的课评和树洞，比招生简章诚实得多。\n信息差第一课：选课先看情报。", next: "n2" },
+      { label: "黄金配比：两门硬课 + 两门水课", effects: {学习:12, 社交:5}, tip: "稳，但稳不等于无聊。黄金配比 = 主线不崩 + 留出支线时间。大一先求不崩，再求精彩。", next: "n2" },
+      { label: "全水课，保命要紧", effects: {学习:5}, tip: "水课的学费不是钱，是期末那种'什么也没学会'的空。偶尔摸鱼可以，全职摸鱼，主线会崩。", next: "n2" },
+      { label: "抓住学长说的那门'隐藏好课'", effects: {学习:15, 社交:5}, tip: "有一类课不火但超值：容量小、老师温柔、给分大方。这类课不在选课手册里，在学长学姐的聊天记录里。\n信息差第二课：好课是问出来的。", next: "n2" }
+    ]
+  },
+
+  n2: {
+    phase: "秋季学期 · 第一个夜晚",
+    text: `晚八点，宿舍楼下。\n室友喊你开黑，社团群里@你'今晚破冰，位置还有'，\n学长发来一句：'图书馆新馆，安静还有座。'\n\n你的大学第一夜，怎么过？`,
+    choices: [
+      { label: "去图书馆新馆，占个黄金位", effects: {学习:12}, tip: "燕园的图书馆是有分馆的——总馆人满为患，分馆（文史、医学……）往往安静又有座。\n信息差第三课：自习不只有总馆一条路。", next: "n3" },
+      { label: "宿舍躺平，刷会儿手机", effects: {心态:3}, tip: "偶尔躺平是充电，天天躺平是挖坑。大学没人管你，自律是你自己选的主线。", next: "n3" },
+      { label: "去社团破冰局，认识一堆人", effects: {社交:12}, tip: "破冰局是燕园最便宜的社交入场券。主动开口的人，永远先拿到信息。", next: "n3" },
+      { label: "夜跑操场，出出汗", effects: {心态:10}, tip: "大学最容易忽略的支线是身体。一场夜跑，能把一天的糟心事跑掉一半。", next: "n3" }
+    ]
+  },
+
+  n3: {
+    phase: "秋季学期 · 上课与考勤",
+    text: `正式上课第一周。\n早八的课，闹钟响了三次；专业课的PPT，一页能讲四十分钟。\n\n你的课堂节奏，是什么？`,
+    choices: [
+      { label: "每节课都去，坐前排记笔记", effects: {学习:15}, tip: "前排的听课效率是后排的1.5倍——这是最便宜的提分方式。\n信息差第四课：有些课听现场=吃干货，错过=自己啃教材。", next: "n4" },
+      { label: "选择性翘课，自学 + 期末突击", effects: {学习:8}, tip: "翘课的前提是'你清楚这节不去的成本'。判断标准：老师讲的是书上有，还是书外有。", next: "n4" },
+      { label: "全勤但后排摸鱼", effects: {学习:3, 心态:3}, tip: "人到了心没到，是性价比最低的'全勤'。要么认真听，要么把时间拿去真正有用的事。", next: "n4" },
+      { label: "按'值得去的课清单'行动", effects: {学习:15}, tip: "把课分成三类：必去（点名+干货）、可去（PPT够）、可翘（书上有）。分完类，效率翻倍。\n考勤规则，第一节课就问清楚。", next: "n4" }
+    ]
+  },
+
+  n4: {
+    phase: "秋季学期 · 百团大战",
+    text: `百团大战。操场边社团的棚子一眼望不到头，\n学姐往你手里塞了三张报名表，'欢迎新人'的群消息刷了99条。\n\n你报了几个社团？`,
+    choices: [
+      { label: "报三个，雨露均沾", effects: {社交:18}, tip: "忙碌 ≠ 充实。三个社团 = 三份例会 + 三份任务 + 三份人情，大一下你会后悔的。\n信息差第五课：社团是减法，不是加法。", next: "n5" },
+      { label: "精挑一个，认真玩一年", effects: {社交:15, 心态:5}, tip: "一个真正投入的社团，胜过十个浅尝辄止。把它玩成你简历上能讲两分钟的'作品'。", next: "n5" },
+      { label: "一个都不报，专注学业", effects: {学习:10}, tip: "不报社团完全不丢人。但提醒你：大学里很多'信息'是在社团里流通的——至少留一只耳朵。", next: "n5" },
+      { label: "去帮学姐搭棚子，混进'内部'", effects: {社交:12, 心态:3}, tip: "有人用'帮忙'打开了社团的第二扇门——直接认识了核心成员。\n信息差第六课：比'报名'更快的是'先被需要'。", next: "n5" }
+    ]
+  },
+
+  n5: {
+    phase: "秋季学期 · 学工竞选",
+    text: `辅导员在群里发了通知：班级干部竞选，本周五截止。\n班长、团支书、学委……桌角还贴着一张学生会招新海报。\n\n你去不去？`,
+    choices: [
+      { label: "竞选班长，冲！", effects: {社交:12, 心态:-4}, tip: "班长是'事杂 + 曝光高'的组合，适合想练组织力的人。但要想清楚：你要的是'权力'还是'成长'——后者才撑得住一地鸡毛。", next: "n6" },
+      { label: "进学生会某个部门", effects: {社交:10}, tip: "学生会是另一个信息枢纽——活动、资源、人脉都在这。但别把'跑腿'当成'锻炼'，要主动找'能写在简历上的活'。", next: "n6" },
+      { label: "不竞选，专注自己的节奏", effects: {心态:10}, tip: "学工不是必选项。有人的主场是舞台，有人的主场是实验室。不竞选，也不丢人。", next: "n6" }
+    ]
+  },
+
+  n6: {
+    phase: "秋季学期 · 期中崩了",
+    text: `期中成绩出了。屏幕上那个数字，比你预想的低了一截。\n室友在朋友圈晒高分，你默默退出了页面。\n\n这一夜，你决定……`,
+    choices: [
+      { label: "熬夜硬卷，死磕到三点", effects: {学习:8, 心态:-8}, tip: "熬夜是透支，不是努力。燕园的卷，卷的是效率不是时长。\n信息差第七课：去问学长要往年题和资料，比多熬三小时有用一百倍。", next: "n7" },
+      { label: "找资料、问学长、重新复盘", effects: {学习:15, 心态:5}, tip: "对！复盘才是涨分最快的方式。往届题、课件、课程群——很多资料根本不在教材里，在'过来人'手里。", next: "n7" },
+      { label: "算了，摆就摆了", effects: {学习:-10}, tip: "摆一天是情绪，摆一学期是事故。允许自己难过一晚，明天读档重来。", next: "n7" }
+    ]
+  },
+
+  n7: {
+    phase: "秋季学期 · 宿舍与朋友",
+    text: `深夜，宿舍。\n有人在打游戏外放，有人已经睡了，有人还在赶ddl。\n你和室友的关系，是这个学期绕不开的一课。`,
+    choices: [
+      { label: "融入宿舍，一起宵夜开黑", effects: {社交:12}, tip: "宿舍关系是四年里最便宜的'队友系统'。一起熬夜赶ddl的朋友，能救你很多次。", next: "n8" },
+      { label: "保持边界，享受独处", effects: {心态:8}, tip: "独处不是孤僻。把宿舍当'旅馆'，把图书馆当'主场'，也是一种活法。关键：别成为宿舍里'沉默的局外人'。", next: "n8" },
+      { label: "和室友作息冲突，矛盾爆发", effects: {心态:-8}, tip: "作息矛盾是宿舍第一杀手。\n信息差第八课：开学第一周就约好'熄灯时间'的宿舍，四年都安生。", next: "n8" }
+    ]
+  },
+
+  n8: {
+    phase: "寒假 · 实践与志愿",
+    text: `寒假到了。\n朋友圈有人晒社会实践的照片，有人在图书馆做志愿，\n还有人已经在家躺成了猫。\n\n你的假期，交给了谁？`,
+    choices: [
+      { label: "社会实践：组队去了外地", effects: {社交:10, 心态:10}, tip: "实践怎么组队？问学长要群、蹭学院通知、自己拉人。怎么拿奖？先学会记录——照片、采访、报告，一样都别省。\n体会当地文化，是实践最被低估的隐藏奖励。", next: "n9" },
+      { label: "志愿服务：图书馆 / 社团志愿", effects: {社交:8, 心态:8}, tip: "志愿服务是最平价的'意义感'。医学预科图书馆志愿、社团志愿……挑一个你愿意花时间的，别为时长做慈善。", next: "n9" },
+      { label: "在家躺平，开学再说", effects: {心态:5}, tip: "躺一个假期，开学你会被'落差感'背刺。至少做一件'开学能讲出来的事'。", next: "n9" },
+      { label: "报个线上课，自学一项新技能", effects: {学习:10}, tip: "寒假是'悄悄弯道超车'的经典时段。学一门技能，比刷三周短视频，开学后聊起来更有底气。", next: "n9" }
+    ]
+  },
+
+  n9: {
+    phase: "春季学期 · 科研线",
+    text: `开学初的咖啡店。同桌的学长在改论文，随口问你：\n'要不要来我们组看看？导师人挺好的，就是得你自己主动。'\n\n你心里一动：科研，什么时候开始？`,
+    choices: [
+      { label: "主动！读导师论文，约一次面谈", effects: {科研:20}, tip: "科研的正确打开方式：先读论文 → 再约谈 → 被拉进组。\n联系方式怎么拿？学院官网、任课老师、学长引荐，三条路任选。\n信息差第九课：好导师不会自己找上门。", next: "n9b" },
+      { label: "再等等，先看看情况", effects: {科研:5}, tip: "'再等等'是科研最常见的死法。大一不必急着进组，但'大一下约谈、大二进组'是燕园的标准节奏——心里有张时间表就行。", next: "n10" },
+      { label: "科研？主线都还没稳住", effects: {学习:8}, tip: "不碰科研完全不急。先保主线，科研什么时候都不晚。但别等'完全准备好'——那永远不存在。", next: "n10" }
+    ]
+  },
+
+  n9b: {
+    phase: "春季学期 · 组氛围",
+    text: `导师的邮件回得很快，约你下周三面谈。\n你翻着组里的照片，发现每个组的氛围都不一样——\n有的组天天泡实验室，有的组一周见不上一面。\n\n你选了哪种氛围的组？`,
+    choices: [
+      { label: "带飞型：导师手把手带", effects: {科研:12, 心态:8}, tip: "带飞型组：导师亲自带，成长最快，也最'被安排'。适合第一次进组的人。", next: "n10" },
+      { label: "放养型：自由探索", effects: {科研:8, 心态:3}, tip: "放养型组：自由但容易迷路，适合自律、有方向感的人。\n信息差第十课：选组前问清'组里的会多久开一次'——这决定你的体验。", next: "n10" },
+      { label: "push型：高压出活", effects: {科研:15, 心态:-5}, tip: "push型组：出成果快，但压力大。进之前，想清楚你要的是'成果'还是'体验'。", next: "n10" }
+    ]
+  },
+
+  n10: {
+    phase: "春季学期 · 竞赛",
+    text: `朋友圈被一张海报刷屏：\n『iGEM · 国际基因工程机器大赛，全国高校神仙打架』\n旁边还贴着职业规划大赛的传单。\n\n你要不要接这个支线？`,
+    choices: [
+      { label: "all in iGEM，赌一把大的", effects: {科研:12, 社交:5}, tip: "iGEM 是'累但值得'的典型：跨学科组队、熬夜写项目书、答辩社死现场。判断竞赛值不值的标准：投入产出比 + 你到底学到什么。别只为'加分'去 all in。", next: "n11" },
+      { label: "先观摩，看看热闹", effects: {心态:5}, tip: "观摩不丢人。看一届比赛，你就知道'竞赛到底是不是我的菜'。\n信息差第十一课：决策之前，先低成本试错。", next: "n11" },
+      { label: "不参加，专心把课上完", effects: {学习:10}, tip: "竞赛是支线，主线永远第一。但要是三年一次支线都不碰，你的简历会有点寂寞。", next: "n11" }
+    ]
+  },
+
+  n11: {
+    phase: "春季学期末 · 心态炸弹",
+    text: `期末周。绩点、社团、科研、关系，所有线同时向你开火。\n你盯着天花板，忽然很想哭。\n\n系统提示：你的心态值正在下降……`,
+    choices: [
+      { label: "崩溃，内耗，怀疑自己", effects: {心态:-10}, tip: "允许崩溃。崩溃不是失败，是系统在提醒你超载了。但别让内耗超过三天。", next: "n12" },
+      { label: "读档重启：复盘，调整，继续", effects: {心态:15}, tip: "你学会了大学最重要的一招：读档。把'我搞砸了'换成'我这次搞砸了'——前者是判决，后者是信息。", next: "n12" }
+    ]
+  },
+
+  n12: {
+    phase: "隐藏彩蛋 · 楼梯拐角",
+    text: `离开期末考场，你在楼梯拐角捡到一份泛黄的资料——\n上面印着：往届期末考试真题（绝版）。\n左右没人。`,
+    choices: [
+      { label: "捡起来，收进书包", effects: {学习:8}, tip: "往届题！燕园的'祖传资料'就长这样。\n但记住：这局游戏的隐藏成就，不在这里——在别的选择里。", next: "end" },
+      { label: "算了，不拿别人的东西", effects: {心态:5}, tip: "心安理得。有些'捷径'不踩反而更踏实——这份资料，本来就不是通关的关键。", next: "end" }
+    ]
+  }
+};
+
+const ENDINGS = {
+  slack: {
+    emoji: "😵", title: "【摆烂的一年】", hidden: false,
+    desc: "主线崩了，成绩单有点难看，社团退了、科研没影、寒假躺了一整个假期。",
+    quote: "但这局游戏教了你最重要的一课：游戏可以读档，大学你有三年可以重来。这不是结束，是新手村毕业。"
+  },
+  burn: {
+    emoji: "🕯️", title: "【燃尽的玩家】", hidden: false,
+    desc: "你这一局太用力了：熬夜、硬扛，把所有线都攥在手里。期末周，你崩盘了。",
+    quote: "燃尽不是懒惰的反义词，它是'没有存档'的代价。大学这场游戏，学会休息和学会努力一样重要——下一局，记得给自己留个存档点。"
+  },
+  research: {
+    emoji: "🔬", title: "【科研新星】", hidden: false,
+    desc: "你写下了进组的第一封邮件，第一次读懂了导师的论文，第一次在组会上开口。",
+    quote: "导师不是等来的，是你主动解锁的。信息差，就是敢开口的那个人赢。"
+  },
+  study: {
+    emoji: "📚", title: "【绩点之神】", hidden: false,
+    desc: "你的大一是一张漂亮的成绩单。绩点是你最有安全感的朋友，图书馆是你最常去的地方。",
+    quote: "主线拉满很好。但走支线的同学，他们的朋友圈比你的好看一点——下一局，试试接一次支线吧。"
+  },
+  social: {
+    emoji: "🎪", title: "【社团之王】", hidden: false,
+    desc: "你是百团大战的赢家，社团是你的主场，人脉是你的通行证，走到哪都有人叫得出你的名字。",
+    quote: "你的人脉是燕园的通行证。但注意：别让主线也变成支线。"
+  },
+  free: {
+    emoji: "🧭", title: "【自由玩家】", hidden: false,
+    desc: "你什么都试了一点点：课上了、社加了、比赛看了、实践去了。不算惊艳，但什么都见过。",
+    quote: "这是探索，不是浪费。但大一最贵的是时间——下一局，试着早点瞄准一个方向。"
+  },
+  hex: {
+    emoji: "🌟", title: "【六边形战士】", hidden: true,
+    desc: "隐藏成就达成。学习、社交、科研，你全都拿下了——所有支线你都认真走过。",
+    quote: "全都要的代价，是没人看见的深夜。你可以全都要，但记得读档休息。"
+  }
+};
+
+/* ================= 以下为游戏逻辑，一般不用改 ================= */
+const ORDER = ["学习","社交","科研","心态"];
+const MAXV = 100, STATS_INIT = {学习:10, 社交:10, 科研:10, 心态:25};
+const KEY = "yanyuan_endings_v1";
+
+let state = {
+  stats: {}, path: [], current: null, step: 0
+};
+
+const $ = id => document.getElementById(id);
+
+function loadUnlocked(){
+  try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch(e){ return []; }
+}
+function saveUnlocked(list){ localStorage.setItem(KEY, JSON.stringify(list)); }
+function updateUnlockCounts(){
+  const n = loadUnlocked().length;
+  $("unlockTxt").textContent = n;
+}
+
+function setPhase(p){
+  const b = $("phaseBadge");
+  b.textContent = p;
+  b.classList.toggle("on", p !== "加载界面");
+}
+
+function renderStats(){
+  $("statsPanel").innerHTML = ORDER.map((k,i)=>{
+    const v = Math.min(MAXV, Math.max(0, state.stats[k]));
+    return `<div class="stat-row">
+      <div class="stat-name">${["📚 学习","💬 社交","🔬 科研","🧠 心态"][i]}</div>
+      <div class="stat-bar"><div class="stat-fill" style="width:${v}%"></div></div>
+      <div class="stat-val">${v}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderNode(id){
+  state.current = id;
+  const node = NODES[id];
+  setPhase(node.phase);
+  $("stepBadge").textContent = "抉择 " + state.step;
+  $("story").textContent = node.text;
+  $("tipCard").classList.remove("show");
+  const list = $("choiceList");
+  list.innerHTML = "";
+  node.choices.forEach((c,i)=>{
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    const tag = ["A","B","C","D"][i] || (i+1);
+    btn.innerHTML = `<span class="cb">${tag}</span><span class="ct">${c.label}</span>`;
+    btn.onclick = () => pick(c);
+    list.appendChild(btn);
+  });
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function pick(c){
+  state.step++;
+  for(const k in c.effects){ state.stats[k] = Math.min(MAXV, Math.max(0, state.stats[k] + c.effects[k])); }
+  renderStats();
+  state.path.push(c.label);
+
+  $("tipText").textContent = c.tip || "";
+  const ds = $("tipDeltas");
+  ds.innerHTML = Object.keys(c.effects).length
+    ? Object.entries(c.effects).map(([k,v])=>{
+        const up = v > 0;
+        return `<span class="delta ${up?"up":"down"}">${k} ${up?"+":"−"}${Math.abs(v)}</span>`;
+      }).join("")
+    : `<span class="delta" style="color:var(--dim);background:rgba(138,148,176,.1)">无属性变化</span>`;
+  $("tipCard").classList.add("show");
+  $("choiceList").innerHTML = "";
+
+  $("btnNext").onclick = () => {
+    $("tipCard").classList.remove("show");
+    if(c.next === "end"){ showEnding(); }
+    else { renderNode(c.next); }
+  };
+}
+
+function computeEnding(){
+  const L = state.stats["学习"], S = state.stats["社交"], R = state.stats["科研"], M = state.stats["心态"];
+  if(L <= 30) return "slack";
+  if(M <= 10) return "burn";
+  if(L >= 55 && S >= 45 && R >= 30) return "hex";
+  if(R >= 42) return "research";
+  if(L >= 55) return "study";
+  if(S >= 45) return "social";
+  return "free";
+}
+
+function showEnding(){
+  const id = computeEnding();
+  const e = ENDINGS[id];
+
+  const list = loadUnlocked();
+  const isNew = !list.includes(id);
+  if(isNew){ list.push(id); saveUnlocked(list); }
+
+  $("endEmoji").textContent = e.emoji;
+  $("endTitle").textContent = e.title;
+  $("endBadgeWrap").innerHTML = e.hidden ? '<div class="end-badge">★ 隐藏成就</div>' : "";
+  $("endDesc").textContent = e.desc;
+  $("endQuote").textContent = e.quote;
+  $("endPath").innerHTML = "你的选择：<br>" + state.path.join(" → ");
+  $("endUnlock").textContent = (isNew ? "🎉 解锁了新结局！" : "再试一次，还有别的结局等你。") + "　已解锁 " + list.length + " / 7";
+
+  $("gameScreen").classList.add("hide");
+  $("endScreen").classList.remove("hide");
+  window.scrollTo({top:0});
+}
+
+function startGame(){
+  state = { stats:Object.assign({}, STATS_INIT), path:[], current:null, step:0 };
+  renderStats();
+  $("titleScreen").classList.add("hide");
+  $("endScreen").classList.add("hide");
+  $("gameScreen").classList.remove("hide");
+  renderNode("start");
+}
+
+function goHome(){
+  $("gameScreen").classList.add("hide");
+  $("endScreen").classList.add("hide");
+  $("titleScreen").classList.remove("hide");
+  updateUnlockCounts();
+}
+
+$("btnStart").onclick = startGame;
+$("btnReplay").onclick = startGame;
+$("btnHome").onclick = goHome;
+$("btnResetEndings").onclick = () => {
+  localStorage.removeItem(KEY);
+  updateUnlockCounts();
+  alert("结局记录已重置");
+};
+
+updateUnlockCounts();
+</script>
+</body>
+</html>
